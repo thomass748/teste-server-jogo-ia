@@ -23,9 +23,9 @@ const server = http.createServer(async (req, res) => {
     return textHandler(req, res);
   }
 
-  let relPath = reqUrl.pathname === "/" ? "/index.html" : reqUrl.pathname;
+  const relPath = reqUrl.pathname === "/" ? "/index.html" : reqUrl.pathname;
   const safePath = path.normalize(relPath).replace(/^(\.\.[/\\])+/, "");
-  let filePath = path.join(PUBLIC_DIR, safePath);
+  const filePath = path.join(PUBLIC_DIR, safePath);
 
   if (!filePath.startsWith(PUBLIC_DIR)) {
     res.statusCode = 403;
@@ -35,7 +35,6 @@ const server = http.createServer(async (req, res) => {
   fs.readFile(filePath, (err, content) => {
     if (err) {
       if (err.code === "ENOENT") {
-        // Fallback to index.html for SPA/query URLs
         fs.readFile(path.join(PUBLIC_DIR, "index.html"), (indexErr, indexHtml) => {
           if (indexErr) {
             res.statusCode = 404;

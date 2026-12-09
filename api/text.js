@@ -1,6 +1,6 @@
 const MAX_TEXT_LENGTH = 500_000;
 
-// Fallback in-memory store (persists only while the serverless instance stays warm)
+// Fallback em memória (persiste apenas enquanto a instância estiver ativa)
 if (!globalThis.__sharedTextStore) {
   globalThis.__sharedTextStore = new Map();
 }
@@ -47,6 +47,7 @@ async function readState(room) {
 
     const version = Number.parseInt(verRes?.result ?? "0", 10) || 0;
     let parsed = { text: "", updatedAt: 0, updatedBy: "" };
+
     if (typeof valRes?.result === "string" && valRes.result.length > 0) {
       try {
         const obj = JSON.parse(valRes.result);
@@ -72,7 +73,7 @@ async function readState(room) {
   return { ...existing, storage: "memory" };
 }
 
-async function writeState(room, text, clientId) {
+async function writeState(room, text, clientId, baseVersion = 0) {
   const updatedAt = Date.now();
   const updatedBy = typeof clientId === "string" ? clientId.slice(0, 64) : "";
   const redis = getRedisConfig();
@@ -92,7 +93,9 @@ async function writeState(room, text, clientId) {
   }
 
   const existing = globalThis.__sharedTextStore.get(room);
-  const version = (existing ? existing.version : 0) + 1;
+  const currentVer = existing ? existing.version : 0;
+  // Garante que a versão sempre avance, mesmo após reinício em memória
+  const version = Math.max(currentVer, Number(baseVersion) || 0) + 1;
   const next = { text, version, updatedAt, updatedBy };
   globalThis.__sharedTextStore.set(room, next);
   return { ...next, storage: "memory" };
@@ -144,9 +147,11 @@ module.exports = async function handler(req, res) {
 
     if (req.method === "GET") {
       const sinceRaw = req.query?.since ?? reqUrl.searchParams.get("since");
-      const since = sinceRaw !== null && sinceRaw !== undefined ? Number.parseInt(sinceRaw, 10) : -1;
+      const since =
+        sinceRaw !== null && sinceRaw !== undefined ? Number.parseInt(sinceRaw, 10) : -1;
       const state = await readState(room);
 
+      // Se a versão do servidor for igual (ou menor, em caso de memória fria), não manda sobrescrever
       if (!Number.isNaN(since) && since >= 0 && state.version === since) {
         return sendJson(res, 200, {
           unchanged: true,
@@ -167,7 +172,7 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 413, { error: "Texto muito grande." });
       }
 
-      const nextState = await writeState(room, body.text, body.clientId);
+      const nextState = await writeState(room, body.text, body.clientId, body.baseVersion);
       return sendJson(res, 200, nextState);
     }
 

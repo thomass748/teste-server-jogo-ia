@@ -150,7 +150,6 @@
       let isPolling = false;
       let saveFailures = 0;
       let pollFailures = 0;
-      let storageMode = "memory";
 
       function setStatus(kind, label) {
         statusEl.className = `status ${kind}`;
@@ -208,7 +207,7 @@
 
         isSaving = true;
         needsResend = false;
-        pollGeneration++;
+        pollGeneration++; // Invalida qualquer GET em andamento
         const sentText = textarea.value;
         lastSendTime = Date.now();
         setStatus("warn", "Salvando...");
@@ -218,21 +217,28 @@
           const res = await fetch(`/api/text?room=${encodeURIComponent(room)}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text: sentText, clientId }),
+            body: JSON.stringify({
+              text: sentText,
+              clientId,
+              baseVersion: Math.max(currentVersion, 0),
+            }),
           });
 
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
-          storageMode = data.storage || storageMode;
           saveFailures = 0;
 
           if (typeof data.version === "number") {
             currentVersion = Math.max(currentVersion, data.version);
           }
 
+          pollGeneration++; // Invalida qualquer GET que tenha começado durante o POST
+
           if (textarea.value === sentText && !needsResend) {
             hasPendingLocalChanges = false;
             setStatus("ok", "Online");
+          } else {
+            needsResend = true;
           }
         } catch {
           failed = true;
@@ -242,7 +248,7 @@
         } finally {
           isSaving = false;
           if (needsResend) {
-            const delay = failed ? Math.min(1000 * 2 ** (saveFailures - 1), 8000) : 100;
+            const delay = failed ? Math.min(1000 * 2 ** (saveFailures - 1), 8000) : 120;
             retryTimer = setTimeout(sendText, delay);
           }
         }
@@ -252,8 +258,7 @@
         clearTimeout(debounceTimer);
         clearTimeout(retryTimer);
         const elapsed = Date.now() - lastSendTime;
-        // Flush immediately if user has been typing continuously for >220ms, else wait 120ms
-        const delay = elapsed >= 220 ? 0 : 120;
+        const delay = elapsed >= 250 ? 0 : 150;
         debounceTimer = setTimeout(sendText, delay);
       }
 
@@ -266,7 +271,8 @@
       });
 
       async function poll() {
-        if (isPolling) return;
+        // Não faz polling se já estiver salvando ou com alterações locais pendentes
+        if (isPolling || isSaving || hasPendingLocalChanges) return;
         isPolling = true;
         const myGen = pollGeneration;
 
@@ -279,35 +285,37 @@
 
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
-          storageMode = data.storage || storageMode;
           pollFailures = 0;
 
-          // Ignore if the user typed or saved while this GET was in flight
+          // Descarta resposta se o usuário digitou ou salvou enquanto o GET estava em voo
           if (
             myGen !== pollGeneration ||
             hasPendingLocalChanges ||
             isSaving ||
-            Date.now() - lastInputTime < 450
+            Date.now() - lastInputTime < 500
           ) {
             return;
           }
 
-          if (!data.unchanged && typeof data.version === "number" && data.version !== currentVersion) {
+          if (!data.unchanged && typeof data.version === "number") {
+            // Se o servidor em memória reiniciou (version 0) mas já temos texto local, reenvia
             if (
               data.storage === "memory" &&
               data.version === 0 &&
               currentVersion > 0 &&
               textarea.value.length > 0
             ) {
-              // Fresh in-memory serverless instance booted: push local text back up
               hasPendingLocalChanges = true;
               scheduleSend();
               return;
             }
 
-            currentVersion = data.version;
-            if (typeof data.text === "string") {
-              applyRemoteText(data.text);
+            // Só aplica se a versão do servidor for ESTRITAMENTE maior que a local
+            if (data.version > currentVersion) {
+              currentVersion = data.version;
+              if (data.updatedBy !== clientId && typeof data.text === "string") {
+                applyRemoteText(data.text);
+              }
             }
           }
 
@@ -324,7 +332,7 @@
 
       function scheduleNextPoll() {
         clearTimeout(pollTimer);
-        const baseInterval = document.hidden ? 2500 : 450;
+        const baseInterval = document.hidden ? 2500 : 500;
         const interval =
           pollFailures > 0 ? Math.min(1000 * 2 ** (pollFailures - 1), 8000) : baseInterval;
         pollTimer = setTimeout(async () => {
@@ -342,14 +350,20 @@
       window.addEventListener("beforeunload", () => {
         if (hasPendingLocalChanges && navigator.sendBeacon) {
           const blob = new Blob(
-            [JSON.stringify({ text: textarea.value, clientId })],
+            [
+              JSON.stringify({
+                text: textarea.value,
+                clientId,
+                baseVersion: Math.max(currentVersion, 0),
+              }),
+            ],
             { type: "application/json" }
           );
           navigator.sendBeacon(`/api/text?room=${encodeURIComponent(room)}`, blob);
         }
       });
 
-      // Initial sync
+      // Sincronização inicial
       poll().then(scheduleNextPoll);
     })();
   </script>
