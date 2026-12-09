@@ -1,7 +1,10 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
+const inicioHandler = require("./api/inicio");
 const textHandler = require("./api/text");
+const enviarHandler = require("./api/enviar");
+const reiniciarHandler = require("./api/reiniciar");
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -16,11 +19,19 @@ const MIME_TYPES = {
   ".ico": "image/x-icon",
 };
 
+const API_ROUTES = {
+  "/api/inicio": inicioHandler,
+  "/api/text": textHandler,
+  "/api/enviar": enviarHandler,
+  "/api/reiniciar": reiniciarHandler,
+};
+
 const server = http.createServer(async (req, res) => {
   const reqUrl = new URL(req.url, `http://${req.headers.host || "localhost"}`);
 
-  if (reqUrl.pathname === "/api/text") {
-    return textHandler(req, res);
+  const apiHandler = API_ROUTES[reqUrl.pathname];
+  if (apiHandler) {
+    return apiHandler(req, res);
   }
 
   const relPath = reqUrl.pathname === "/" ? "/index.html" : reqUrl.pathname;

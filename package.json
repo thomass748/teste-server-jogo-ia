@@ -2,12 +2,16 @@
   "name": "caixa-de-texto-online",
   "version": "1.0.0",
   "private": true,
-  "description": "Caixa de texto compartilhada online em tempo real pronta para Vercel.",
+  "description": "RPG Medieval colaborativo com caixa de texto compartilhada online e envio duplo.",
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js"
   },
+  "dependencies": {
+    "@google/genai": "^3.6.1",
+    "dotenv": "^18.0.10"
+  },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   }
 }

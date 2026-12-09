@@ -3,143 +3,82 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Caixa de Texto Online</title>
-  <style>
-    :root {
-      --bg: #f6f7f9;
-      --surface: #ffffff;
-      --text: #18181b;
-      --muted: #71717a;
-      --border: #e4e4e7;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --err: #ef4444;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0f1115;
-        --surface: #171a21;
-        --text: #f4f4f5;
-        --muted: #a1a1aa;
-        --border: #272a34;
-      }
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    html,
-    body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-
-    main {
-      width: 100%;
-      height: 100%;
-      padding: 16px;
-      display: flex;
-      position: relative;
-    }
-
-    textarea {
-      width: 100%;
-      height: 20%;
-      resize: none;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: var(--surface);
-      color: var(--text);
-      padding: 20px 22px 44px;
-      font-family: inherit;
-      font-size: 16px;
-      line-height: 1.6;
-      outline: none;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
-      display: flex;
-      align-self: flex-end;
-    }
-
-    textarea:focus {
-      border-color: #3b82f6;
-    }
-
-    textarea::placeholder {
-      color: var(--muted);
-    }
-
-    .status {
-      position: fixed;
-      right: 28px;
-      bottom: 26px;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 12px;
-      user-select: none;
-      pointer-events: none;
-      opacity: 0.88;
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--warn);
-      transition: background-color 0.2s ease;
-    }
-
-    .status.ok .dot {
-      background: var(--ok);
-    }
-
-    .status.err .dot {
-      background: var(--err);
-    }
-  </style>
+  <title>Crônicas da Taverna — RPG Medieval</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main>
-    <textarea
-      id="box"
-      placeholder="Digite qualquer coisa aqui... Tudo aparece para quem abrir esta página."
-      spellcheck="true"
-      autofocus
-    ></textarea>
-  </main>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-info">
+        <h1>Crônicas da Taverna — RPG Medieval</h1>
+        <p id="status-ficha" class="status-ficha">Carregando aventura...</p>
+      </div>
+      <div class="topbar-actions">
+        <div id="status" class="status-pill" aria-live="polite">
+          <span class="dot"></span>
+          <span id="status-text">Conectando...</span>
+        </div>
+        <button id="btn-reiniciar" class="btn-secundario" type="button">
+          Reiniciar Aventura
+        </button>
+      </div>
+    </header>
 
-  <div id="status" class="status" aria-live="polite">
-    <span class="dot"></span>
-    <span id="status-text">Conectando...</span>
+    <main id="chat" class="chat-container" aria-live="polite"></main>
+
+    <div class="composer-wrapper">
+      <div id="collab-bar" class="collab-bar">
+        <span id="collab-texto">Caixa compartilhada online • Os 2 jogadores precisam clicar em Enviar (0/2)</span>
+        <button id="btn-cancelar" class="btn-cancelar" type="button" hidden>Cancelar envio</button>
+      </div>
+
+      <form id="form-conversa" class="composer">
+        <textarea
+          id="caixa-mensagem"
+          rows="2"
+          placeholder="Escrevam juntos a ação ou fala do personagem... (Enter para confirmar envio, Shift+Enter para pular linha)"
+          spellcheck="true"
+          autofocus
+        ></textarea>
+        <button id="btn-enviar" class="btn-enviar" type="submit" disabled>Enviar (0/2)</button>
+      </form>
+    </div>
   </div>
 
   <script>
     (() => {
-      const textarea = document.getElementById("box");
-      const statusEl = document.getElementById("status");
-      const statusTextEl = document.getElementById("status-text");
+      const chatEl = document.getElementById('chat');
+      const statusFichaEl = document.getElementById('status-ficha');
+      const statusEl = document.getElementById('status');
+      const statusTextEl = document.getElementById('status-text');
+      const collabBarEl = document.getElementById('collab-bar');
+      const collabTextoEl = document.getElementById('collab-texto');
+      const btnCancelarEl = document.getElementById('btn-cancelar');
+      const formEl = document.getElementById('form-conversa');
+      const textareaEl = document.getElementById('caixa-mensagem');
+      const btnEnviarEl = document.getElementById('btn-enviar');
+      const btnReiniciarEl = document.getElementById('btn-reiniciar');
 
       const params = new URLSearchParams(window.location.search);
-      const room = (params.get("sala") || "global").trim() || "global";
+      const room = (params.get('sala') || 'global').trim() || 'global';
 
       const clientId =
-        typeof crypto !== "undefined" && crypto.randomUUID
+        typeof crypto !== 'undefined' && crypto.randomUUID
           ? crypto.randomUUID()
           : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
+      let nomeJogador = 'Aldric';
+      let mensagemInicial = '';
+      let renderedCount = 0;
+      let lastDisplayedError = '';
+
       let currentVersion = -1;
+      let onlineCount = 1;
+      let confirmacoes = [];
+      let enviando = false;
+      let isSubmittingSend = false;
+      let leftSent = false;
+
       let hasPendingLocalChanges = false;
       let isSaving = false;
       let needsResend = false;
@@ -154,17 +93,154 @@
       let pollFailures = 0;
 
       function setStatus(kind, label) {
-        statusEl.className = `status ${kind}`;
-        statusTextEl.textContent = label;
+        statusEl.className = `status-pill ${kind}`;
+        if (kind === 'ok') {
+          statusTextEl.textContent = `Online (${onlineCount})`;
+        } else {
+          statusTextEl.textContent = label;
+        }
+      }
+
+      function escaparHtml(texto) {
+        return texto
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatarTextoNarrativo(texto) {
+        const seguro = escaparHtml(texto.trim());
+        const comNegrito = seguro.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        const comItalico = comNegrito.replace(/\*(.+?)\*/g, '<em>$1</em>');
+        const paragrafos = comItalico
+          .split(/\n{2,}/)
+          .map((p) => `<p>${p.replace(/\n/g, '<br />')}</p>`)
+          .join('');
+        return paragrafos || `<p>${comItalico}</p>`;
+      }
+
+      function criarCardMensagem(autor, texto, idExtra = '') {
+        const card = document.createElement('article');
+        card.className = `mensagem ${autor}`;
+        if (idExtra) card.id = idExtra;
+
+        if (autor === 'erro') {
+          card.textContent = texto;
+        } else {
+          const rotulo = autor === 'mestre' ? 'Mestre do RPG' : `${nomeJogador} (Vocês)`;
+          card.innerHTML = `
+            <div class="mensagem-autor">${escaparHtml(rotulo)}</div>
+            <div class="mensagem-texto">${formatarTextoNarrativo(texto)}</div>
+          `;
+        }
+        return card;
+      }
+
+      function adicionarMensagem(autor, texto, idExtra = '') {
+        const card = criarCardMensagem(autor, texto, idExtra);
+        chatEl.appendChild(card);
+        chatEl.scrollTop = chatEl.scrollHeight;
+      }
+
+      function removerElemento(id) {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+      }
+
+      function mostrarDigitando(ativo, mensagemPendente = '') {
+        if (ativo) {
+          if (mensagemPendente && !document.getElementById('mensagem-pendente')) {
+            adicionarMensagem('jogador', mensagemPendente, 'mensagem-pendente');
+          }
+          if (!document.getElementById('indicador-digitando')) {
+            const el = document.createElement('div');
+            el.id = 'indicador-digitando';
+            el.className = 'digitando';
+            el.textContent = 'O Mestre está narrando os acontecimentos...';
+            chatEl.appendChild(el);
+          }
+          chatEl.scrollTop = chatEl.scrollHeight;
+        } else {
+          removerElemento('indicador-digitando');
+          removerElemento('mensagem-pendente');
+        }
+      }
+
+      function renderizarChatInicial() {
+        chatEl.innerHTML = '';
+        renderedCount = 0;
+        lastDisplayedError = '';
+        if (mensagemInicial) {
+          adicionarMensagem('mestre', mensagemInicial);
+        }
+      }
+
+      function atualizarControlesEnvio() {
+        const bloqueado = enviando || isSubmittingSend;
+        const temTexto = textareaEl.value.trim().length > 0;
+        const totalOnline = Math.max(1, onlineCount);
+        const totalConfirmados = confirmacoes.length;
+        const euConfirmei = confirmacoes.includes(clientId);
+        const faltam = Math.max(0, totalOnline - totalConfirmados);
+        const infoSala = room !== 'global' ? `Sala "${room}" • ` : '';
+
+        textareaEl.disabled = bloqueado;
+        btnReiniciarEl.disabled = bloqueado;
+
+        btnEnviarEl.classList.remove('confirmar-agora');
+        collabBarEl.classList.remove('pronto-parceiro', 'aguardando');
+        btnCancelarEl.hidden = true;
+        btnCancelarEl.disabled = bloqueado;
+
+        if (bloqueado) {
+          btnEnviarEl.disabled = true;
+          btnEnviarEl.textContent = 'Enviando...';
+          collabBarEl.classList.add('aguardando');
+          collabTextoEl.textContent =
+            totalOnline === 1
+              ? 'Enviando ao Mestre...'
+              : `Todos os ${totalOnline} jogadores confirmaram (${totalOnline}/${totalOnline})! O Mestre está respondendo...`;
+          return;
+        }
+
+        if (totalOnline === 1) {
+          btnEnviarEl.disabled = !temTexto;
+          btnEnviarEl.textContent = 'Enviar';
+          collabTextoEl.textContent = `${infoSala}1 jogador online • Clique em Enviar para mandar direto ao Mestre`;
+          return;
+        }
+
+        if (euConfirmei) {
+          btnEnviarEl.disabled = true;
+          btnEnviarEl.textContent = `Aguardando (${totalConfirmados}/${totalOnline})`;
+          collabBarEl.classList.add('aguardando');
+          collabTextoEl.textContent = `Você clicou em Enviar (${totalConfirmados}/${totalOnline}) • Aguardando ${faltam} ${faltam === 1 ? 'jogador' : 'jogadores'}...`;
+          btnCancelarEl.hidden = false;
+        } else if (totalConfirmados > 0) {
+          btnEnviarEl.disabled = !temTexto;
+          btnEnviarEl.textContent = `Confirmar (${totalConfirmados}/${totalOnline})`;
+          btnEnviarEl.classList.add('confirmar-agora');
+          collabBarEl.classList.add('pronto-parceiro');
+          collabTextoEl.textContent =
+            faltam === 1
+              ? `Falta só você (${totalConfirmados}/${totalOnline}) • Clique em Confirmar para mandar ao Mestre!`
+              : `${totalConfirmados} de ${totalOnline} jogadores confirmaram • Faltam ${faltam} confirmações!`;
+        } else {
+          btnEnviarEl.disabled = !temTexto;
+          btnEnviarEl.textContent = `Enviar (0/${totalOnline})`;
+          collabTextoEl.textContent = `${infoSala}${totalOnline} jogadores online • Todos os ${totalOnline} precisam clicar em Enviar (0/${totalOnline})`;
+        }
       }
 
       function applyRemoteText(newText) {
-        const oldText = textarea.value;
+        const oldText = textareaEl.value;
         if (oldText === newText) return;
 
-        const start = textarea.selectionStart;
-        const end = textarea.selectionEnd;
-        const scrollTop = textarea.scrollTop;
+        const start = textareaEl.selectionStart;
+        const end = textareaEl.selectionEnd;
+        const scrollTop = textareaEl.scrollTop;
 
         let prefix = 0;
         const minLen = Math.min(oldText.length, newText.length);
@@ -193,32 +269,83 @@
         const nextStart = adjustPos(start);
         const nextEnd = adjustPos(end);
 
-        textarea.value = newText;
-        if (document.activeElement === textarea) {
-          textarea.setSelectionRange(nextStart, nextEnd);
+        textareaEl.value = newText;
+        if (document.activeElement === textareaEl) {
+          textareaEl.setSelectionRange(nextStart, nextEnd);
         }
-        textarea.scrollTop = scrollTop;
+        textareaEl.scrollTop = scrollTop;
+      }
+
+      function applyServerState(state, { forceText = false } = {}) {
+        if (!state || typeof state !== 'object') return;
+
+        if (typeof state.version === 'number') {
+          currentVersion = Math.max(currentVersion, state.version);
+        }
+        if (typeof state.onlineCount === 'number' && state.onlineCount >= 1) {
+          onlineCount = state.onlineCount;
+        }
+
+        const hist = Array.isArray(state.historico) ? state.historico : [];
+        if (hist.length < renderedCount) {
+          renderizarChatInicial();
+        }
+        if (hist.length > renderedCount) {
+          mostrarDigitando(false);
+          for (let i = renderedCount; i < hist.length; i++) {
+            adicionarMensagem(hist[i].autor, hist[i].texto);
+          }
+          renderedCount = hist.length;
+        }
+
+        if (typeof state.text === 'string') {
+          if (forceText || (!hasPendingLocalChanges && state.updatedBy !== clientId)) {
+            applyRemoteText(state.text);
+          }
+        }
+
+        confirmacoes = Array.isArray(state.confirmacoes) ? state.confirmacoes : [];
+        const estavaEnviando = enviando;
+        enviando = Boolean(state.enviando);
+
+        if (enviando) {
+          mostrarDigitando(true, state.mensagemPendente || '');
+        } else {
+          mostrarDigitando(false);
+          if (estavaEnviando && document.activeElement !== textareaEl) {
+            textareaEl.focus();
+          }
+        }
+
+        if (state.ultimoErro && state.ultimoErro !== lastDisplayedError) {
+          lastDisplayedError = state.ultimoErro;
+          adicionarMensagem('erro', `Erro: ${state.ultimoErro}`);
+        } else if (!state.ultimoErro) {
+          lastDisplayedError = '';
+        }
+
+        atualizarControlesEnvio();
       }
 
       async function sendText() {
         clearTimeout(retryTimer);
-        if (isSaving) {
-          needsResend = true;
+        if (isSaving || enviando || isSubmittingSend) {
+          if (isSaving) needsResend = true;
           return;
         }
 
         isSaving = true;
         needsResend = false;
-        pollGeneration++; // Invalida qualquer GET em andamento
-        const sentText = textarea.value;
+        pollGeneration++;
+        const sentText = textareaEl.value;
         lastSendTime = Date.now();
-        setStatus("warn", "Salvando...");
+        setStatus('warn', 'Salvando...');
 
         let failed = false;
         try {
           const res = await fetch(`/api/text?room=${encodeURIComponent(room)}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               text: sentText,
               clientId,
@@ -226,30 +353,43 @@
             }),
           });
 
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-          saveFailures = 0;
+          const data = await res.json().catch(() => ({}));
+          if (res.status === 409 && data.state) {
+            hasPendingLocalChanges = false;
+            applyServerState(data.state, { forceText: true });
+            setStatus('ok', 'Online');
+            return;
+          }
+          if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
-          if (typeof data.version === "number") {
+          saveFailures = 0;
+          if (typeof data.version === 'number') {
             currentVersion = Math.max(currentVersion, data.version);
           }
+          if (typeof data.onlineCount === 'number' && data.onlineCount >= 1) {
+            onlineCount = data.onlineCount;
+          }
+          if (Array.isArray(data.confirmacoes)) {
+            confirmacoes = data.confirmacoes;
+          }
 
-          pollGeneration++; // Invalida qualquer GET que tenha começado durante o POST
+          pollGeneration++;
 
-          if (textarea.value === sentText && !needsResend) {
+          if (textareaEl.value === sentText && !needsResend) {
             hasPendingLocalChanges = false;
-            setStatus("ok", "Online");
+            setStatus('ok', 'Online');
+            atualizarControlesEnvio();
           } else {
             needsResend = true;
           }
         } catch {
           failed = true;
           saveFailures = Math.min(saveFailures + 1, 5);
-          setStatus("err", "Sem conexão com o servidor");
+          setStatus('err', 'Sem conexão com o servidor');
           needsResend = true;
         } finally {
           isSaving = false;
-          if (needsResend) {
+          if (needsResend && !enviando && !isSubmittingSend) {
             const delay = failed ? Math.min(1000 * 2 ** (saveFailures - 1), 8000) : 120;
             retryTimer = setTimeout(sendText, delay);
           }
@@ -264,68 +404,206 @@
         debounceTimer = setTimeout(sendText, delay);
       }
 
-      textarea.addEventListener("input", () => {
+      textareaEl.addEventListener('input', () => {
+        if (enviando || isSubmittingSend) return;
         hasPendingLocalChanges = true;
         lastInputTime = Date.now();
         pollGeneration++;
-        setStatus("warn", "Sincronizando...");
+        if (confirmacoes.length > 0) {
+          confirmacoes = [];
+        }
+        atualizarControlesEnvio();
+        setStatus('warn', 'Sincronizando...');
         scheduleSend();
       });
 
+      async function confirmarEnvio() {
+        if (enviando || isSubmittingSend || confirmacoes.includes(clientId)) return;
+        const texto = textareaEl.value;
+        if (!texto.trim()) return;
+
+        clearTimeout(debounceTimer);
+        clearTimeout(retryTimer);
+        needsResend = false;
+        isSubmittingSend = true;
+        pollGeneration++;
+
+        const souUltimoAConfirmar = confirmacoes.length + 1 >= Math.max(1, onlineCount);
+        if (souUltimoAConfirmar) {
+          mostrarDigitando(true, texto.trim());
+        }
+        atualizarControlesEnvio();
+        setStatus('warn', souUltimoAConfirmar ? 'Enviando ao Mestre...' : 'Confirmando...');
+
+        try {
+          const res = await fetch(`/api/enviar?room=${encodeURIComponent(room)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              text: texto,
+              clientId,
+              baseVersion: Math.max(currentVersion, 0),
+            }),
+          });
+
+          const data = await res.json().catch(() => ({}));
+          hasPendingLocalChanges = false;
+          pollGeneration++;
+
+          if (data.state) {
+            applyServerState(data.state, { forceText: data.status === 'enviado' });
+          }
+
+          if (!res.ok) {
+            throw new Error(data.erro || `Erro HTTP ${res.status}`);
+          }
+
+          setStatus('ok', 'Online');
+        } catch (err) {
+          mostrarDigitando(false);
+          if (err.message !== lastDisplayedError) {
+            lastDisplayedError = err.message;
+            adicionarMensagem('erro', `Erro: ${err.message}`);
+          }
+          setStatus('ok', 'Online');
+        } finally {
+          isSubmittingSend = false;
+          atualizarControlesEnvio();
+          if (!enviando) {
+            textareaEl.focus();
+          }
+        }
+      }
+
+      async function cancelarConfirmacao() {
+        if (enviando || isSubmittingSend || !confirmacoes.includes(clientId)) return;
+
+        isSubmittingSend = true;
+        pollGeneration++;
+        atualizarControlesEnvio();
+
+        try {
+          const res = await fetch(`/api/enviar?room=${encodeURIComponent(room)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'cancelar',
+              clientId,
+              baseVersion: Math.max(currentVersion, 0),
+            }),
+          });
+
+          const data = await res.json().catch(() => ({}));
+          pollGeneration++;
+          if (data.state) {
+            applyServerState(data.state);
+          }
+          setStatus('ok', 'Online');
+        } catch {
+          setStatus('err', 'Sem conexão com o servidor');
+        } finally {
+          isSubmittingSend = false;
+          atualizarControlesEnvio();
+          textareaEl.focus();
+        }
+      }
+
+      async function reiniciarAventura() {
+        if (enviando || isSubmittingSend) return;
+
+        clearTimeout(debounceTimer);
+        clearTimeout(retryTimer);
+        needsResend = false;
+        hasPendingLocalChanges = false;
+        isSubmittingSend = true;
+        pollGeneration++;
+        atualizarControlesEnvio();
+
+        try {
+          const res = await fetch(`/api/reiniciar?room=${encodeURIComponent(room)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ clientId }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data.erro || `HTTP ${res.status}`);
+          }
+
+          pollGeneration++;
+          if (data.state) {
+            applyServerState(data.state, { forceText: true });
+          } else {
+            renderizarChatInicial();
+          }
+          setStatus('ok', 'Online');
+        } catch (err) {
+          adicionarMensagem('erro', `Erro ao reiniciar: ${err.message}`);
+        } finally {
+          isSubmittingSend = false;
+          atualizarControlesEnvio();
+          textareaEl.focus();
+        }
+      }
+
       async function poll() {
-        // Não faz polling se já estiver salvando ou com alterações locais pendentes
-        if (isPolling || isSaving || hasPendingLocalChanges) return;
+        if (isPolling || isSaving || hasPendingLocalChanges || isSubmittingSend) return;
         isPolling = true;
         const myGen = pollGeneration;
 
         try {
-          const sinceParam = currentVersion >= 0 ? `&since=${currentVersion}` : "";
+          const sinceParam = currentVersion >= 0 ? `&since=${currentVersion}` : '';
           const res = await fetch(
-            `/api/text?room=${encodeURIComponent(room)}${sinceParam}&_=${Date.now()}`,
-            { cache: "no-store" }
+            `/api/text?room=${encodeURIComponent(room)}&clientId=${encodeURIComponent(clientId)}${sinceParam}&_=${Date.now()}`,
+            { cache: 'no-store' }
           );
 
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           pollFailures = 0;
 
-          // Descarta resposta se o usuário digitou ou salvou enquanto o GET estava em voo
+          if (typeof data.onlineCount === 'number' && data.onlineCount >= 1) {
+            if (data.onlineCount !== onlineCount) {
+              onlineCount = data.onlineCount;
+              atualizarControlesEnvio();
+            }
+          }
+
           if (
             myGen !== pollGeneration ||
             hasPendingLocalChanges ||
             isSaving ||
+            isSubmittingSend ||
             Date.now() - lastInputTime < 500
           ) {
             return;
           }
 
-          if (!data.unchanged && typeof data.version === "number") {
-            // Se o servidor em memória reiniciou (version 0) mas já temos texto local, reenvia
-            if (
-              data.storage === "memory" &&
-              data.version === 0 &&
-              currentVersion > 0 &&
-              textarea.value.length > 0
-            ) {
+          if (
+            !data.unchanged &&
+            data.storage === 'memory' &&
+            data.version === 0 &&
+            currentVersion > 0
+          ) {
+            if (textareaEl.value.length > 0) {
               hasPendingLocalChanges = true;
               scheduleSend();
               return;
             }
+            currentVersion = 0;
+          }
 
-            // Só aplica se a versão do servidor for ESTRITAMENTE maior que a local
+          if (!data.unchanged && typeof data.version === 'number') {
             if (data.version > currentVersion) {
-              currentVersion = data.version;
-              if (data.updatedBy !== clientId && typeof data.text === "string") {
-                applyRemoteText(data.text);
-              }
+              applyServerState(data);
             }
           }
 
-          setStatus("ok", "Online");
+          setStatus('ok', 'Online');
         } catch {
           pollFailures = Math.min(pollFailures + 1, 5);
           if (!hasPendingLocalChanges) {
-            setStatus("err", "Sem conexão com o servidor");
+            setStatus('err', 'Sem conexão com o servidor');
           }
         } finally {
           isPolling = false;
@@ -343,30 +621,77 @@
         }, interval);
       }
 
-      document.addEventListener("visibilitychange", () => {
+      async function iniciarAplicacao() {
+        try {
+          const res = await fetch('/api/inicio');
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+
+          mensagemInicial = data.mensagemInicial;
+          if (data.personagem) {
+            nomeJogador = data.personagem.nome || 'Aldric';
+            const p = data.personagem;
+            const local = data.mundo?.localAtual || 'Taverna do Javali Caolho';
+            statusFichaEl.textContent =
+              `${p.nome} • ${p.raca} ${p.classe} Nv. ${p.nivel} • HP ${p.hpAtual}/${p.hpMaximo} • ${p.dinheiro} Ouro • ${local}`;
+          }
+
+          renderizarChatInicial();
+        } catch (err) {
+          statusFichaEl.textContent = 'Erro ao conectar ao servidor';
+          adicionarMensagem(
+            'erro',
+            'Não foi possível carregar a introdução do RPG. Verifique se o servidor está rodando.'
+          );
+        }
+
+        await poll();
+        scheduleNextPoll();
+      }
+
+      formEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        confirmarEnvio();
+      });
+
+      textareaEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          confirmarEnvio();
+        }
+      });
+
+      btnCancelarEl.addEventListener('click', cancelarConfirmacao);
+      btnReiniciarEl.addEventListener('click', reiniciarAventura);
+
+      document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
           poll().then(scheduleNextPoll);
         }
       });
 
-      window.addEventListener("beforeunload", () => {
-        if (hasPendingLocalChanges && navigator.sendBeacon) {
-          const blob = new Blob(
-            [
-              JSON.stringify({
-                text: textarea.value,
-                clientId,
-                baseVersion: Math.max(currentVersion, 0),
-              }),
-            ],
-            { type: "application/json" }
-          );
-          navigator.sendBeacon(`/api/text?room=${encodeURIComponent(room)}`, blob);
+      function notificarSaida() {
+        if (leftSent || !navigator.sendBeacon) return;
+        leftSent = true;
+        const payload = {
+          clientId,
+          leave: true,
+        };
+        if (hasPendingLocalChanges) {
+          payload.text = textareaEl.value;
+          payload.baseVersion = Math.max(currentVersion, 0);
         }
+        const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+        navigator.sendBeacon(`/api/text?room=${encodeURIComponent(room)}`, blob);
+      }
+
+      window.addEventListener('pagehide', notificarSaida);
+      window.addEventListener('beforeunload', notificarSaida);
+      window.addEventListener('pageshow', () => {
+        leftSent = false;
       });
 
-      // Sincronização inicial
-      poll().then(scheduleNextPoll);
+      iniciarAplicacao();
     })();
   </script>
 </body>

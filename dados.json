@@ -1,0 +1,76 @@
+{
+  "mundo": {
+    "tema": "RPG Medieval Fantástico",
+    "localAtual": "Taverna do Javali Caolho - Vila de Pedra Alta"
+  },
+  "memoria": {
+    "resumoHistoria": "Aldric, um guerreiro humano recém-chegado à vila de Pedra Alta, busca abrigo da tempestade na Taverna do Javali Caolho.",
+    "ultimasMensagens": []
+  },
+  "personagem": {
+    "identidade": {
+      "nome": "Aldric",
+      "classe": "Guerreiro",
+      "raca": "Humano",
+      "subRaca": "",
+      "dinheiro": 10,
+      "nivel": 1,
+      "xp": 0,
+      "bonusProficiencia": 2,
+      "hpMaximo": 12
+    },
+    "atributos": {
+      "forca": 15,
+      "resistencia": 14,
+      "agilidade": 12,
+      "inteligencia": 10,
+      "labia": 11,
+      "percepcao": 12
+    },
+    "combate": {
+      "hpAtual": 12,
+      "classeArmadura": 13,
+      "iniciativa": 1,
+      "deslocamento": 9
+    },
+    "habilidades": {
+      "magias": [],
+      "raca": ["Versatilidade Humana (+1 em todos os atributos)"],
+      "classe": ["Estilo de Luta: Defesa", "Retomar Fôlego"]
+    },
+    "inventario": {
+      "armas": [
+        {
+          "nome": "Espada Longa Gasta",
+          "tipo": "corpo-a-corpo",
+          "dadoDano": "1d8",
+          "peso": 1.5,
+          "proficiente": true,
+          "propriedades": []
+        },
+        {
+          "nome": "Adaga",
+          "tipo": "corpo-a-corpo",
+          "dadoDano": "1d4",
+          "peso": 0.5,
+          "proficiente": true,
+          "propriedades": ["acuidade", "arremesso"]
+        }
+      ],
+      "armadura": {
+        "nome": "Armadura de Couro Batido",
+        "categoria": "leve",
+        "caBase": 12,
+        "peso": 6
+      },
+      "escudo": false,
+      "mochila": [
+        { "nome": "Cantil com água", "quantidade": 1, "peso": 1 },
+        { "nome": "Ração de viagem", "quantidade": 2, "peso": 0.5 },
+        { "nome": "Tocha", "quantidade": 2, "peso": 0.5 }
+      ],
+      "pesoAtual": 11,
+      "pesoMaximo": 112.5
+    }
+  }
+}

@@ -1,170 +1,65 @@
-const MAX_TEXT_LENGTH = 500_000;
-
-// Fallback em memória (persiste apenas enquanto a instância estiver ativa)
-if (!globalThis.__sharedTextStore) {
-  globalThis.__sharedTextStore = new Map();
-}
-
-function getRedisConfig() {
-  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  if (!url || !token) return null;
-  return { url: url.replace(/\/+$/, ""), token };
-}
-
-async function redisPipeline(config, commands) {
-  const response = await fetch(`${config.url}/pipeline`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${config.token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(commands),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Redis REST error: ${response.status}`);
-  }
-
-  return response.json();
-}
-
-function sanitizeRoom(raw) {
-  if (typeof raw !== "string" || !raw.trim()) return "global";
-  const cleaned = raw.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
-  return cleaned || "global";
-}
-
-async function readState(room) {
-  const redis = getRedisConfig();
-  if (redis) {
-    const verKey = `sharedtext:ver:${room}`;
-    const valKey = `sharedtext:val:${room}`;
-    const [verRes, valRes] = await redisPipeline(redis, [
-      ["GET", verKey],
-      ["GET", valKey],
-    ]);
-
-    const version = Number.parseInt(verRes?.result ?? "0", 10) || 0;
-    let parsed = { text: "", updatedAt: 0, updatedBy: "" };
-
-    if (typeof valRes?.result === "string" && valRes.result.length > 0) {
-      try {
-        const obj = JSON.parse(valRes.result);
-        parsed = {
-          text: typeof obj.text === "string" ? obj.text : "",
-          updatedAt: Number(obj.updatedAt) || 0,
-          updatedBy: typeof obj.updatedBy === "string" ? obj.updatedBy : "",
-        };
-      } catch {
-        parsed = { text: "", updatedAt: 0, updatedBy: "" };
-      }
-    }
-
-    return { ...parsed, version, storage: "redis" };
-  }
-
-  const existing = globalThis.__sharedTextStore.get(room) || {
-    text: "",
-    version: 0,
-    updatedAt: 0,
-    updatedBy: "",
-  };
-  return { ...existing, storage: "memory" };
-}
-
-async function writeState(room, text, clientId, baseVersion = 0) {
-  const updatedAt = Date.now();
-  const updatedBy = typeof clientId === "string" ? clientId.slice(0, 64) : "";
-  const redis = getRedisConfig();
-
-  if (redis) {
-    const verKey = `sharedtext:ver:${room}`;
-    const valKey = `sharedtext:val:${room}`;
-    const payload = JSON.stringify({ text, updatedAt, updatedBy });
-
-    const [incrRes] = await redisPipeline(redis, [
-      ["INCR", verKey],
-      ["SET", valKey, payload],
-    ]);
-
-    const version = Number.parseInt(incrRes?.result ?? "1", 10) || 1;
-    return { text, version, updatedAt, updatedBy, storage: "redis" };
-  }
-
-  const existing = globalThis.__sharedTextStore.get(room);
-  const currentVer = existing ? existing.version : 0;
-  // Garante que a versão sempre avance, mesmo após reinício em memória
-  const version = Math.max(currentVer, Number(baseVersion) || 0) + 1;
-  const next = { text, version, updatedAt, updatedBy };
-  globalThis.__sharedTextStore.set(room, next);
-  return { ...next, storage: "memory" };
-}
-
-async function parseJsonBody(req) {
-  if (req.body && typeof req.body === "object") {
-    return req.body;
-  }
-  if (typeof req.body === "string") {
-    return JSON.parse(req.body || "{}");
-  }
-
-  const chunks = [];
-  let totalBytes = 0;
-  for await (const chunk of req) {
-    totalBytes += chunk.length;
-    if (totalBytes > MAX_TEXT_LENGTH * 2) {
-      throw new Error("Payload too large");
-    }
-    chunks.push(chunk);
-  }
-  const raw = Buffer.concat(chunks).toString("utf8");
-  return raw ? JSON.parse(raw) : {};
-}
-
-function sendJson(res, status, data) {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
-  res.setHeader("Pragma", "no-cache");
-  res.end(JSON.stringify(data));
-}
+const {
+  MAX_TEXT_LENGTH,
+  sanitizeClientId,
+  readRoomSnapshot,
+  removePresence,
+  saveState,
+} = require("../lib/store");
+const { applyCors, getRoomFromReq, parseJsonBody, sendJson } = require("../lib/http");
 
 module.exports = async function handler(req, res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-
-  if (req.method === "OPTIONS") {
-    res.statusCode = 204;
-    res.end();
-    return;
-  }
+  if (applyCors(req, res)) return;
 
   try {
-    const reqUrl = new URL(req.url, "http://localhost");
-    const room = sanitizeRoom(req.query?.room ?? reqUrl.searchParams.get("room"));
+    const { reqUrl, room } = getRoomFromReq(req);
 
     if (req.method === "GET") {
       const sinceRaw = req.query?.since ?? reqUrl.searchParams.get("since");
       const since =
         sinceRaw !== null && sinceRaw !== undefined ? Number.parseInt(sinceRaw, 10) : -1;
-      const state = await readState(room);
+      const clientId = sanitizeClientId(req.query?.clientId ?? reqUrl.searchParams.get("clientId"));
 
-      // Se a versão do servidor for igual (ou menor, em caso de memória fria), não manda sobrescrever
+      const { state, onlineCount } = await readRoomSnapshot(room, clientId);
+
       if (!Number.isNaN(since) && since >= 0 && state.version === since) {
         return sendJson(res, 200, {
           unchanged: true,
           version: state.version,
+          onlineCount,
           storage: state.storage,
         });
       }
 
-      return sendJson(res, 200, state);
+      return sendJson(res, 200, { ...state, onlineCount });
     }
 
     if (req.method === "POST") {
       const body = await parseJsonBody(req);
+      const clientId = sanitizeClientId(body.clientId);
+      const baseVersion = Number(body.baseVersion) || 0;
+
+      if (body.leave === true) {
+        if (typeof body.text === "string" && body.text.length <= MAX_TEXT_LENGTH) {
+          const { state: current } = await readRoomSnapshot(room, clientId);
+          if (!current.enviando && body.text !== current.text) {
+            await saveState(
+              room,
+              {
+                ...current,
+                text: body.text,
+                updatedAt: Date.now(),
+                updatedBy: clientId,
+                confirmacoes: [],
+                ultimoErro: "",
+              },
+              baseVersion
+            );
+          }
+        }
+        const { onlineCount } = await removePresence(room, clientId);
+        return sendJson(res, 200, { ok: true, onlineCount });
+      }
+
       if (typeof body.text !== "string") {
         return sendJson(res, 400, { error: "Campo 'text' inválido." });
       }
@@ -172,8 +67,45 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 413, { error: "Texto muito grande." });
       }
 
-      const nextState = await writeState(room, body.text, body.clientId, body.baseVersion);
-      return sendJson(res, 200, nextState);
+      const { state: current, onlineCount } = await readRoomSnapshot(room, clientId);
+
+      if (current.enviando) {
+        return sendJson(res, 409, {
+          error: "O Mestre está narrando no momento.",
+          state: { ...current, onlineCount },
+        });
+      }
+
+      // Ignora um POST atrasado se uma ação de sistema (envio/reinício) já avançou a versão
+      if (current.updatedBy === "__system__" && baseVersion < current.version) {
+        return sendJson(res, 200, { ...current, onlineCount });
+      }
+
+      // Ignora um POST atrasado do mesmo cliente se ele já confirmou outro texto mais recente
+      if (
+        clientId &&
+        current.confirmacoes.includes(clientId) &&
+        body.text !== current.text &&
+        baseVersion < current.version
+      ) {
+        return sendJson(res, 200, { ...current, onlineCount });
+      }
+
+      const textChanged = body.text !== current.text;
+      const nextState = await saveState(
+        room,
+        {
+          ...current,
+          text: body.text,
+          updatedAt: Date.now(),
+          updatedBy: clientId,
+          confirmacoes: textChanged ? [] : current.confirmacoes,
+          ultimoErro: "",
+        },
+        baseVersion
+      );
+
+      return sendJson(res, 200, { ...nextState, onlineCount });
     }
 
     return sendJson(res, 405, { error: "Method not allowed" });
