@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Caixa de Texto Online</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --text: #18181b;
+      --muted: #71717a;
+      --border: #e4e4e7;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --surface: #171a21;
+        --text: #f4f4f5;
+        --muted: #a1a1aa;
+        --border: #272a34;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    main {
+      width: 100%;
+      height: 100%;
+      padding: 16px;
+      display: flex;
+      position: relative;
+    }
+
+    textarea {
+      width: 100%;
+      height: 100%;
+      resize: none;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 20px 22px 44px;
+      font-family: inherit;
+      font-size: 16px;
+      line-height: 1.6;
+      outline: none;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+    }
+
+    textarea:focus {
+      border-color: #3b82f6;
+    }
+
+    textarea::placeholder {
+      color: var(--muted);
+    }
+
+    .status {
+      position: fixed;
+      right: 28px;
+      bottom: 26px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      user-select: none;
+      pointer-events: none;
+      opacity: 0.88;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+      transition: background-color 0.2s ease;
+    }
+
+    .status.ok .dot {
+      background: var(--ok);
+    }
+
+    .status.err .dot {
+      background: var(--err);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <textarea
+      id="box"
+      placeholder="Digite qualquer coisa aqui... Tudo aparece para quem abrir esta página."
+      spellcheck="true"
+      autofocus
+    ></textarea>
+  </main>
+
+  <div id="status" class="status" aria-live="polite">
+    <span class="dot"></span>
+    <span id="status-text">Conectando...</span>
+  </div>
+
+  <script>
+    (() => {
+      const textarea = document.getElementById("box");
+      const statusEl = document.getElementById("status");
+      const statusTextEl = document.getElementById("status-text");
+
+      const params = new URLSearchParams(window.location.search);
+      const room = (params.get("sala") || "global").trim() || "global";
+
+      const clientId =
+        typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+
+      let currentVersion = -1;
+      let hasPendingLocalChanges = false;
+      let isSaving = false;
+      let needsResend = false;
+      let lastInputTime = 0;
+      let lastSendTime = 0;
+      let debounceTimer = null;
+      let retryTimer = null;
+      let pollTimer = null;
+      let pollGeneration = 0;
+      let isPolling = false;
+      let saveFailures = 0;
+      let pollFailures = 0;
+      let storageMode = "memory";
+
+      function setStatus(kind, label) {
+        statusEl.className = `status ${kind}`;
+        statusTextEl.textContent = label;
+      }
+
+      function applyRemoteText(newText) {
+        const oldText = textarea.value;
+        if (oldText === newText) return;
+
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        const scrollTop = textarea.scrollTop;
+
+        let prefix = 0;
+        const minLen = Math.min(oldText.length, newText.length);
+        while (prefix < minLen && oldText[prefix] === newText[prefix]) {
+          prefix++;
+        }
+
+        let oldSuffix = oldText.length;
+        let newSuffix = newText.length;
+        while (
+          oldSuffix > prefix &&
+          newSuffix > prefix &&
+          oldText[oldSuffix - 1] === newText[newSuffix - 1]
+        ) {
+          oldSuffix--;
+          newSuffix--;
+        }
+
+        const delta = newText.length - oldText.length;
+        const adjustPos = (pos) => {
+          if (pos <= prefix) return pos;
+          if (pos >= oldSuffix) return Math.max(prefix, pos + delta);
+          return newSuffix;
+        };
+
+        const nextStart = adjustPos(start);
+        const nextEnd = adjustPos(end);
+
+        textarea.value = newText;
+        if (document.activeElement === textarea) {
+          textarea.setSelectionRange(nextStart, nextEnd);
+        }
+        textarea.scrollTop = scrollTop;
+      }
+
+      async function sendText() {
+        clearTimeout(retryTimer);
+        if (isSaving) {
+          needsResend = true;
+          return;
+        }
+
+        isSaving = true;
+        needsResend = false;
+        pollGeneration++;
+        const sentText = textarea.value;
+        lastSendTime = Date.now();
+        setStatus("warn", "Salvando...");
+
+        let failed = false;
+        try {
+          const res = await fetch(`/api/text?room=${encodeURIComponent(room)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: sentText, clientId }),
+          });
+
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          storageMode = data.storage || storageMode;
+          saveFailures = 0;
+
+          if (typeof data.version === "number") {
+            currentVersion = Math.max(currentVersion, data.version);
+          }
+
+          if (textarea.value === sentText && !needsResend) {
+            hasPendingLocalChanges = false;
+            setStatus("ok", "Online");
+          }
+        } catch {
+          failed = true;
+          saveFailures = Math.min(saveFailures + 1, 5);
+          setStatus("err", "Sem conexão com o servidor");
+          needsResend = true;
+        } finally {
+          isSaving = false;
+          if (needsResend) {
+            const delay = failed ? Math.min(1000 * 2 ** (saveFailures - 1), 8000) : 100;
+            retryTimer = setTimeout(sendText, delay);
+          }
+        }
+      }
+
+      function scheduleSend() {
+        clearTimeout(debounceTimer);
+        clearTimeout(retryTimer);
+        const elapsed = Date.now() - lastSendTime;
+        // Flush immediately if user has been typing continuously for >220ms, else wait 120ms
+        const delay = elapsed >= 220 ? 0 : 120;
+        debounceTimer = setTimeout(sendText, delay);
+      }
+
+      textarea.addEventListener("input", () => {
+        hasPendingLocalChanges = true;
+        lastInputTime = Date.now();
+        pollGeneration++;
+        setStatus("warn", "Sincronizando...");
+        scheduleSend();
+      });
+
+      async function poll() {
+        if (isPolling) return;
+        isPolling = true;
+        const myGen = pollGeneration;
+
+        try {
+          const sinceParam = currentVersion >= 0 ? `&since=${currentVersion}` : "";
+          const res = await fetch(
+            `/api/text?room=${encodeURIComponent(room)}${sinceParam}&_=${Date.now()}`,
+            { cache: "no-store" }
+          );
+
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          storageMode = data.storage || storageMode;
+          pollFailures = 0;
+
+          // Ignore if the user typed or saved while this GET was in flight
+          if (
+            myGen !== pollGeneration ||
+            hasPendingLocalChanges ||
+            isSaving ||
+            Date.now() - lastInputTime < 450
+          ) {
+            return;
+          }
+
+          if (!data.unchanged && typeof data.version === "number" && data.version !== currentVersion) {
+            if (
+              data.storage === "memory" &&
+              data.version === 0 &&
+              currentVersion > 0 &&
+              textarea.value.length > 0
+            ) {
+              // Fresh in-memory serverless instance booted: push local text back up
+              hasPendingLocalChanges = true;
+              scheduleSend();
+              return;
+            }
+
+            currentVersion = data.version;
+            if (typeof data.text === "string") {
+              applyRemoteText(data.text);
+            }
+          }
+
+          setStatus("ok", "Online");
+        } catch {
+          pollFailures = Math.min(pollFailures + 1, 5);
+          if (!hasPendingLocalChanges) {
+            setStatus("err", "Sem conexão com o servidor");
+          }
+        } finally {
+          isPolling = false;
+        }
+      }
+
+      function scheduleNextPoll() {
+        clearTimeout(pollTimer);
+        const baseInterval = document.hidden ? 2500 : 450;
+        const interval =
+          pollFailures > 0 ? Math.min(1000 * 2 ** (pollFailures - 1), 8000) : baseInterval;
+        pollTimer = setTimeout(async () => {
+          await poll();
+          scheduleNextPoll();
+        }, interval);
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          poll().then(scheduleNextPoll);
+        }
+      });
+
+      window.addEventListener("beforeunload", () => {
+        if (hasPendingLocalChanges && navigator.sendBeacon) {
+          const blob = new Blob(
+            [JSON.stringify({ text: textarea.value, clientId })],
+            { type: "application/json" }
+          );
+          navigator.sendBeacon(`/api/text?room=${encodeURIComponent(room)}`, blob);
+        }
+      });
+
+      // Initial sync
+      poll().then(scheduleNextPoll);
+    })();
+  </script>
+</body>
+</html>

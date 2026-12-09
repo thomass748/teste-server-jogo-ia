@@ -1,0 +1,13 @@
+{
+  "name": "caixa-de-texto-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Caixa de texto compartilhada online em tempo real pronta para Vercel.",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
