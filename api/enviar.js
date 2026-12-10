@@ -5,7 +5,7 @@ const {
   readRoomSnapshot,
   saveState,
 } = require("../lib/store");
-const { applyCors, getRoomFromReq, parseJsonBody, sendJson } = require("../lib/http");
+const { applyCors, getRoomFromReq, parseJsonBody, sendJson, narrarMensagem } = require("../lib/http");
 
 module.exports = async function handler(req, res) {
   if (applyCors(req, res)) return;
@@ -123,6 +123,13 @@ module.exports = async function handler(req, res) {
         { autor: "jogador", texto: mensagemJogador },
         { autor: "mestre", texto: resposta },
       ];
+
+
+
+      narrarMensagem(resposta)
+
+
+
 
       const finalState = await saveState(
         room,

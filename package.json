@@ -9,7 +9,9 @@
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
-    "dotenv": "^18.0.10"
+    "dotenv": "^18.0.10",
+    "node-edge-tts": "^1.2.12",
+    "sound-play": "^1.1.0"
   },
   "engines": {
     "node": ">=22"
