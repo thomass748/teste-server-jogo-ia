@@ -4,6 +4,7 @@ const path = require("node:path");
 const inicioHandler = require("./api/inicio");
 const textHandler = require("./api/text");
 const enviarHandler = require("./api/enviar");
+const narracaoHandler = require("./api/narracao");
 const reiniciarHandler = require("./api/reiniciar");
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -23,6 +24,7 @@ const API_ROUTES = {
   "/api/inicio": inicioHandler,
   "/api/text": textHandler,
   "/api/enviar": enviarHandler,
+  "/api/narracao": narracaoHandler,
   "/api/reiniciar": reiniciarHandler,
 };
 

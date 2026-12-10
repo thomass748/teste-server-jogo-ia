@@ -70,6 +70,8 @@
       let nomeJogador = 'Aldric';
       let mensagemInicial = '';
       let renderedCount = 0;
+      let hasLoadedInitialState = false;
+      let narrationQueue = Promise.resolve();
       let lastDisplayedError = '';
 
       let currentVersion = -1;
@@ -142,6 +144,39 @@
         const card = criarCardMensagem(autor, texto, idExtra);
         chatEl.appendChild(card);
         chatEl.scrollTop = chatEl.scrollHeight;
+        return card;
+      }
+
+      function narrarNoNavegador(texto, card) {
+        narrationQueue = narrationQueue
+          .then(async () => {
+            const response = await fetch('/api/narracao', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ text: texto }),
+            });
+            if (!response.ok) {
+              const data = await response.json().catch(() => ({}));
+              throw new Error(data.erro || `HTTP ${response.status}`);
+            }
+
+            const audioUrl = URL.createObjectURL(await response.blob());
+            const audio = new Audio(audioUrl);
+            try {
+              await audio.play();
+              audio.addEventListener('ended', () => URL.revokeObjectURL(audioUrl), { once: true });
+            } catch (err) {
+              console.warn('Reprodução automática bloqueada; exibindo controles de áudio.', err);
+              audio.controls = true;
+              audio.setAttribute('aria-label', 'Reproduzir narração do Mestre');
+              card.appendChild(audio);
+              return;
+            }
+          })
+          .catch((err) => {
+            console.error('Não foi possível gerar a narração:', err);
+            adicionarMensagem('erro', `Não foi possível gerar a narração: ${err.message}`);
+          });
       }
 
       function removerElemento(id) {
@@ -293,7 +328,10 @@
         if (hist.length > renderedCount) {
           mostrarDigitando(false);
           for (let i = renderedCount; i < hist.length; i++) {
-            adicionarMensagem(hist[i].autor, hist[i].texto);
+            const card = adicionarMensagem(hist[i].autor, hist[i].texto);
+            if (hasLoadedInitialState && hist[i].autor === 'mestre') {
+              narrarNoNavegador(hist[i].texto, card);
+            }
           }
           renderedCount = hist.length;
         }
@@ -599,6 +637,7 @@
             }
           }
 
+          hasLoadedInitialState = true;
           setStatus('ok', 'Online');
         } catch {
           pollFailures = Math.min(pollFailures + 1, 5);
