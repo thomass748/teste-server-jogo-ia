@@ -1,0 +1,121 @@
+.sala-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.sala-cabecalho-esq {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.indicador-vagas {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--bg-superficie);
+  border: 1px solid var(--borda);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ouro);
+}
+
+.dot-sync {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--verde);
+  animation: pulseSync 1.8s infinite;
+}
+
+@keyframes pulseSync {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.lista-cards-jogadores { display: flex; flex-direction: column; gap: 14px; }
+
+.card-jogador-sala {
+  background: var(--bg-superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  box-shadow: var(--sombra);
+}
+
+.card-jogador-sala.eh-voce {
+  border-color: rgba(212, 168, 83, 0.65);
+  background: linear-gradient(180deg, rgba(212, 168, 83, 0.06), var(--bg-superficie));
+}
+
+.card-jogador-sala.slot-vazio {
+  background: rgba(19, 26, 38, 0.4);
+  border-style: dashed;
+  box-shadow: none;
+  color: var(--texto-suave);
+  justify-content: center;
+  padding: 20px;
+  font-size: 0.88rem;
+}
+
+.card-jogador-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.card-jogador-linha-topo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card-jogador-usuario { font-size: 1.04rem; font-weight: 700; color: var(--texto-principal); }
+.card-jogador-personagem { font-size: 0.94rem; color: var(--ouro); font-weight: 600; }
+.card-jogador-personagem.pendente { color: var(--texto-secundario); font-weight: 400; font-style: italic; }
+.card-jogador-detalhe { font-size: 0.82rem; color: var(--texto-secundario); }
+.card-jogador-acoes { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+.sala-coluna-direita { display: flex; flex-direction: column; gap: 18px; }
+.card-codigo-grupo { border-color: rgba(212, 168, 83, 0.45); }
+
+.codigo-display-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  background: var(--bg-input);
+  border: 1px solid var(--borda);
+  border-radius: var(--radius-sm);
+}
+
+.codigo-destaque {
+  font-family: "Cinzel", monospace;
+  font-size: 1.6rem;
+  letter-spacing: 0.16em;
+  color: var(--ouro);
+}
+
+.lista-passos-guia {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.88rem;
+  color: var(--texto-secundario);
+}
+
+.lista-passos-guia strong { color: var(--texto-principal); }
+
+.progresso-linha { display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; margin-bottom: 8px; }
+.barra-progresso { width: 100%; height: 8px; border-radius: 999px; background: var(--bg-input); overflow: hidden; margin-bottom: 12px; }
+.barra-progresso-fill { height: 100%; background: linear-gradient(90deg, var(--ouro-escuro), var(--ouro)); transition: width 0.25s ease; }
+.texto-status-mundo { margin: 0 0 14px; font-size: 0.86rem; color: var(--texto-secundario); }
+
+@media (max-width: 900px) {
+  .sala-layout { grid-template-columns: 1fr; }
+  .card-jogador-sala { flex-direction: column; align-items: flex-start; }
+}

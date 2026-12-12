@@ -1,0 +1,93 @@
+.espera-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.9fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.indicador-online-geral {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--bg-superficie);
+  border: 1px solid var(--borda);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--texto-principal);
+}
+
+.lista-personagens-mundo { margin-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+
+.card-personagem-mundo {
+  background: var(--bg-superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--sombra);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card-personagem-mundo.online-ativo { border-color: rgba(34, 197, 94, 0.45); }
+.personagem-mundo-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.personagem-mundo-nome { margin: 0; font-family: "Cinzel", Georgia, serif; font-size: 1.15rem; color: var(--ouro); }
+.personagem-mundo-sub { font-size: 0.86rem; color: var(--texto-secundario); }
+
+.personagem-status-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.stat-mini { padding: 8px 10px; border-radius: var(--radius-sm); background: var(--bg-input); border: 1px solid var(--borda); text-align: center; }
+.stat-mini-label { display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--texto-secundario); }
+.stat-mini-valor { font-size: 1rem; font-weight: 700; color: var(--texto-principal); }
+
+.personagem-atributos-linha { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill-attr { padding: 3px 9px; border-radius: 6px; background: var(--bg-card); border: 1px solid var(--borda); font-size: 0.78rem; color: var(--texto-secundario); }
+.pill-attr strong { color: var(--texto-principal); }
+
+.espera-coluna-lateral { display: flex; flex-direction: column; gap: 18px; }
+.lista-dados-mundo { margin: 12px 0 0; display: flex; flex-direction: column; gap: 10px; }
+
+.dado-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(40, 53, 75, 0.55);
+  font-size: 0.88rem;
+}
+
+.dado-item:last-child { border-bottom: none; padding-bottom: 0; }
+.dado-item dt { color: var(--texto-secundario); }
+.dado-item dd { margin: 0; font-weight: 600; color: var(--texto-principal); text-align: right; }
+.dado-codigo-inline { display: inline-flex; align-items: center; gap: 8px; }
+.card-continuar-mundo { border-color: rgba(212, 168, 83, 0.5); }
+
+.placeholder-wrapper { display: flex; justify-content: center; }
+.placeholder-card { width: 100%; max-width: 880px; display: flex; flex-direction: column; gap: 18px; }
+
+.badge-fase-grande {
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(212, 168, 83, 0.14);
+  border: 1px solid rgba(212, 168, 83, 0.45);
+  color: var(--ouro);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.placeholder-grupo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.placeholder-membro-card { padding: 14px; border-radius: var(--radius-sm); background: var(--bg-card); border: 1px solid var(--borda); display: flex; flex-direction: column; gap: 4px; font-size: 0.86rem; }
+.debug-json-box { border: 1px solid var(--borda); border-radius: var(--radius-sm); background: var(--bg-input); padding: 12px 14px; }
+.debug-json-box summary { cursor: pointer; font-size: 0.86rem; font-weight: 600; color: var(--ouro); }
+.json-pre { margin: 12px 0 0; max-height: 360px; overflow: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; color: #cbd5e1; line-height: 1.45; }
+.placeholder-acoes { display: flex; gap: 12px; flex-wrap: wrap; }
+
+@media (max-width: 900px) {
+  .espera-layout { grid-template-columns: 1fr; }
+  .personagem-status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

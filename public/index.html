@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crônicas de Aethel — RPG Online V2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/login.css">
+  <link rel="stylesheet" href="/css/lobby.css">
+  <link rel="stylesheet" href="/css/sala.css">
+  <link rel="stylesheet" href="/css/criacao.css">
+  <link rel="stylesheet" href="/css/espera-mundo.css">
+  <link rel="stylesheet" href="/css/jogo.css">
+</head>
+<body>
+  <!-- HEADER GLOBAL PADRONIZADO EM TODAS AS TELAS -->
+  <header id="header-global" class="barra-superior">
+    <nav class="acoes-topo acoes-topo-esq" aria-label="Navegação principal">
+      <button type="button" id="btn-header-voltar" class="btn btn-secundario invisivel">
+        ← Voltar
+      </button>
+    </nav>
+
+    <div class="marca-central">
+      <span class="marca-titulo">Crônicas de Aethel</span>
+      <span id="header-subtitulo" class="marca-subtitulo">Acesso do Aventureiro</span>
+    </div>
+
+    <nav class="acoes-topo acoes-topo-dir" aria-label="Sessão do usuário">
+      <div id="header-usuario-box" class="usuario-badge invisivel">
+        <span class="usuario-avatar" id="header-usuario-inicial">A</span>
+        <span class="usuario-nome" id="header-usuario-nome">—</span>
+      </div>
+      <button type="button" id="btn-header-sair" class="btn btn-perigo-sutil invisivel">
+        Sair
+      </button>
+    </nav>
+  </header>
+
+  <main id="app-main" class="app-main">
+    <!-- ================================================================ -->
+    <!-- TELA 0: LOGIN E CADASTRO                                         -->
+    <!-- ================================================================ -->
+    <section id="tela-login" class="tela" aria-labelledby="titulo-login">
+      <div class="login-wrapper">
+        <div class="login-card">
+          <div class="login-cabecalho">
+            <h1 id="titulo-login" class="titulo-pagina">Portal do Reino</h1>
+            <p class="subtexto">Entre com sua conta ou crie uma nova para acessar seus mundos e salas.</p>
+          </div>
+
+          <div class="login-abas" role="tablist" aria-label="Modo de acesso">
+            <button type="button" id="aba-login" class="aba-btn aba-ativa" role="tab" aria-selected="true">
+              Entrar
+            </button>
+            <button type="button" id="aba-registrar" class="aba-btn" role="tab" aria-selected="false">
+              Criar Conta
+            </button>
+          </div>
+
+          <form id="form-auth" class="form-vertical" novalidate>
+            <label class="campo-texto" for="input-auth-usuario">
+              <span class="rotulo-campo">Nome de Usuário</span>
+              <input
+                type="text"
+                id="input-auth-usuario"
+                name="nome_usuario"
+                maxlength="60"
+                required
+                placeholder="Ex.: Arthur, Lyra99..."
+                autocomplete="username"
+              >
+            </label>
+
+            <label class="campo-texto" for="input-auth-senha">
+              <span class="rotulo-campo">Senha</span>
+              <input
+                type="password"
+                id="input-auth-senha"
+                name="senha"
+                maxlength="100"
+                required
+                placeholder="Digite sua senha"
+                autocomplete="current-password"
+              >
+            </label>
+
+            <label class="campo-texto tela-oculta" id="campo-confirmar-senha" for="input-auth-confirmar">
+              <span class="rotulo-campo">Confirmar Senha</span>
+              <input
+                type="password"
+                id="input-auth-confirmar"
+                name="confirmar_senha"
+                maxlength="100"
+                placeholder="Repita sua senha"
+                autocomplete="new-password"
+              >
+            </label>
+
+            <p id="auth-erro" class="mensagem-erro tela-oculta" role="alert"></p>
+
+            <button type="submit" id="btn-auth-submit" class="btn btn-primario btn-largura-total btn-destaque">
+              Entrar no Portal
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TELA 1: LOBBY (MUNDOS SALVOS + CRIAR SALA / ENTRAR EM SALA)      -->
+    <!-- ================================================================ -->
+    <section id="tela-lobby" class="tela tela-oculta" aria-labelledby="titulo-lobby">
+      <div class="container-pagina">
+        <div class="lobby-topo">
+          <div>
+            <h1 id="titulo-lobby" class="titulo-pagina">Meus Mundos &amp; Salas</h1>
+            <p class="subtexto">Crie uma nova sala, entre em um grupo existente ou retome um mundo salvo.</p>
+          </div>
+          <button type="button" id="btn-lobby-atualizar" class="btn btn-secundario">
+            ↻ Atualizar Lista
+          </button>
+        </div>
+
+        <div class="lobby-acoes-grid">
+          <article class="card-painel">
+            <h2 class="titulo-bloco">Criar Nova Sala</h2>
+            <p class="texto-ajuda">
+              Crie uma sala para até 3 jogadores. Você será o líder e receberá um código para convidar seu grupo.
+            </p>
+            <form id="form-criar-sala" class="form-vertical" novalidate>
+              <label class="campo-texto" for="input-nome-mundo">
+                <span class="rotulo-campo">Nome do Mundo / Campanha</span>
+                <input
+                  type="text"
+                  id="input-nome-mundo"
+                  name="nome_mundo"
+                  maxlength="100"
+                  required
+                  placeholder="Ex.: Crônicas da Floresta Sombria"
+                  autocomplete="off"
+                >
+              </label>
+              <p id="criar-sala-erro" class="mensagem-erro tela-oculta" role="alert"></p>
+              <button type="submit" id="btn-criar-sala" class="btn btn-primario btn-largura-total">
+                + Criar Sala
+              </button>
+            </form>
+          </article>
+
+          <article class="card-painel">
+            <h2 class="titulo-bloco">Entrar em uma Sala</h2>
+            <p class="texto-ajuda">
+              Recebeu um código de convite de um amigo? Digite abaixo para entrar no grupo.
+            </p>
+            <form id="form-entrar-sala" class="form-vertical" novalidate>
+              <label class="campo-texto" for="input-codigo-sala">
+                <span class="rotulo-campo">Código do Grupo</span>
+                <input
+                  type="text"
+                  id="input-codigo-sala"
+                  name="codigo_convite"
+                  maxlength="10"
+                  required
+                  placeholder="Ex.: ORC-99"
+                  autocomplete="off"
+                  class="input-codigo"
+                >
+              </label>
+              <p id="entrar-sala-erro" class="mensagem-erro tela-oculta" role="alert"></p>
+              <button type="submit" id="btn-entrar-sala" class="btn btn-secundario btn-destaque-borda btn-largura-total">
+                → Entrar na Sala
+              </button>
+            </form>
+          </article>
+        </div>
+
+        <section class="secao-mundos" aria-labelledby="titulo-mundos-salvos">
+          <div class="secao-cabecalho">
+            <h2 id="titulo-mundos-salvos" class="titulo-secao">Mundos Salvos</h2>
+            <span id="contador-mundos-salvos" class="badge-contagem">0</span>
+          </div>
+          <div id="lista-mundos-salvos" class="grade-mundos"></div>
+        </section>
+
+        <section id="secao-salas-criacao" class="secao-mundos tela-oculta" aria-labelledby="titulo-salas-criacao">
+          <div class="secao-cabecalho">
+            <h2 id="titulo-salas-criacao" class="titulo-secao">Salas em Criação</h2>
+            <span id="contador-salas-criacao" class="badge-contagem">0</span>
+          </div>
+          <div id="lista-salas-criacao" class="grade-mundos"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TELA 2: SALA DE ESPERA (ESQUERDA = JOGADORES | DIREITA = INFO)   -->
+    <!-- ================================================================ -->
+    <section id="tela-sala" class="tela tela-oculta" aria-labelledby="titulo-sala">
+      <div class="container-pagina sala-layout">
+        <div class="sala-coluna-esquerda">
+          <div class="sala-cabecalho-esq">
+            <div>
+              <span class="rotulo-micro">Sala de Criação</span>
+              <h1 id="titulo-sala" class="titulo-pagina">—</h1>
+            </div>
+            <div class="indicador-vagas">
+              <span id="sala-contagem-jogadores">0 / 3</span>
+              <span class="dot-sync" title="Sincronização automática a cada 1,5s"></span>
+            </div>
+          </div>
+
+          <div id="lista-jogadores-sala" class="lista-cards-jogadores" aria-live="polite"></div>
+        </div>
+
+        <aside class="sala-coluna-direita">
+          <div class="card-painel card-codigo-grupo">
+            <span class="rotulo-micro">Código do Grupo</span>
+            <div class="codigo-display-linha">
+              <strong id="sala-codigo-convite" class="codigo-destaque">---</strong>
+              <button type="button" id="btn-copiar-codigo" class="btn btn-secundario btn-compacto">
+                Copiar
+              </button>
+            </div>
+            <p class="texto-ajuda-mini">
+              Envie este código para até 2 amigos entrarem na sala pela Tela Inicial.
+            </p>
+          </div>
+
+          <div class="card-painel">
+            <h2 class="titulo-bloco">Como Funciona a Criação</h2>
+            <ol class="lista-passos-guia">
+              <li>
+                <strong>Reúna o grupo (1 a 3 jogadores):</strong> Quem quiser participar entra usando o código acima.
+              </li>
+              <li>
+                <strong>Forje seu personagem:</strong> Clique em <em>Criar Personagem</em> no seu card à esquerda para escolher nome, raça, classe e distribuir seus 13 pontos de atributo.
+              </li>
+              <li>
+                <strong>Crie e salve o mundo:</strong> Assim que <strong>todos</strong> os jogadores na sala tiverem criado seus personagens, o líder poderá clicar em <em>Criar Mundo</em>.
+              </li>
+              <li>
+                <strong>Salvo na nuvem:</strong> Depois de criado, o mundo fica salvo permanentemente na seção <em>Mundos Salvos</em> da Tela Inicial para o grupo continuar quando quiser.
+              </li>
+            </ol>
+          </div>
+
+          <div class="card-painel card-acao-mundo">
+            <div class="progresso-linha">
+              <span>Personagens criados</span>
+              <strong id="sala-progresso-texto">0 / 0</strong>
+            </div>
+            <div class="barra-progresso">
+              <div id="sala-progresso-barra" class="barra-progresso-fill" style="width: 0%;"></div>
+            </div>
+
+            <p id="sala-status-criar-mundo" class="texto-status-mundo">
+              Aguardando jogadores criarem seus personagens...
+            </p>
+
+            <button type="button" id="btn-criar-mundo" class="btn btn-primario btn-destaque btn-largura-total tela-oculta" disabled>
+              ✦ Criar Mundo e Iniciar
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TELA 3: CRIAÇÃO DE PERSONAGEM (MODELO DO USUÁRIO + REGRAS V2)    -->
+    <!-- ================================================================ -->
+    <section id="tela-criacao" class="tela tela-oculta" aria-labelledby="titulo-criacao">
+      <div class="container-pagina criacao-wrapper">
+        <div class="criacao-topo">
+          <h1 id="titulo-criacao" class="titulo-pagina">Forjar Novo Aventureiro</h1>
+          <p id="criacao-subtitulo-sala" class="subtexto">Defina sua linhagem, vocação e atributos para entrar na crônica.</p>
+        </div>
+
+        <form id="form-criacao" class="conteudo-criacao" novalidate>
+          <fieldset class="bloco-criacao">
+            <legend class="legenda-bloco">I. Identidade &amp; Crônica</legend>
+            <section class="linha-campos">
+              <label class="campo-texto" for="input-nome-personagem">
+                <span class="rotulo-campo">Nome do Personagem *</span>
+                <input
+                  type="text"
+                  id="input-nome-personagem"
+                  name="nomePersonagem"
+                  maxlength="40"
+                  required
+                  placeholder="Ex.: Jorlan, Lyra, Kaelen..."
+                  autocomplete="off"
+                >
+              </label>
+            </section>
+          </fieldset>
+
+          <fieldset class="bloco-criacao">
+            <legend class="legenda-bloco">II. Linhagem (Raça)</legend>
+            <section id="container-racas" class="grade-cards-selecao" role="radiogroup" aria-label="Seleção de Raça"></section>
+
+            <section id="opcoes-humano" class="painel-humano tela-oculta" aria-live="polite">
+              <h3 class="subtitulo-humano">Traço Humano — Versatilidade</h3>
+              <p class="ajuda-humano">
+                Escolha dois atributos distintos para receber <strong>+1</strong> e um atributo adicional para ganhar proficiência.
+              </p>
+              <section class="linha-campos linha-campos-3">
+                <label class="campo-select" for="select-humano-bonus-1">
+                  <span class="rotulo-campo">1º Bônus (+1)</span>
+                  <select id="select-humano-bonus-1"></select>
+                </label>
+                <label class="campo-select" for="select-humano-bonus-2">
+                  <span class="rotulo-campo">2º Bônus (+1)</span>
+                  <select id="select-humano-bonus-2"></select>
+                </label>
+                <label class="campo-select" for="select-humano-proficiencia">
+                  <span class="rotulo-campo">Proficiência Extra</span>
+                  <select id="select-humano-proficiencia"></select>
+                </label>
+              </section>
+            </section>
+          </fieldset>
+
+          <fieldset class="bloco-criacao">
+            <legend class="legenda-bloco">III. Vocação (Classe)</legend>
+            <section id="container-classes" class="grade-cards-selecao" role="radiogroup" aria-label="Seleção de Classe"></section>
+          </fieldset>
+
+          <fieldset class="bloco-criacao">
+            <legend class="legenda-bloco">IV. Distribuição de Atributos</legend>
+            <header class="cabecalho-atributos">
+              <p class="contador-pontos">
+                Pontos Restantes: <strong id="criacao-pontos-restantes">13</strong> / 13
+              </p>
+              <menu class="atalhos-atributos">
+                <li>
+                  <button type="button" id="btn-distribuicao-sugerida" class="btn btn-secundario btn-compacto">
+                    Distribuição Sugerida
+                  </button>
+                </li>
+                <li>
+                  <button type="button" id="btn-resetar-atributos" class="btn btn-secundario btn-compacto">
+                    Resetar
+                  </button>
+                </li>
+              </menu>
+            </header>
+            <p class="nota-regras">
+              Todos os atributos iniciam em <strong>-1</strong> (limite base <strong>+3</strong>; teto absoluto com raça e níveis <strong>+5</strong>).
+            </p>
+            <section id="container-atributos-criacao" class="grade-atributos-criacao"></section>
+          </fieldset>
+        </form>
+
+        <footer class="rodape-criacao">
+          <dl class="previa-status">
+            <section class="item-previa">
+              <dt>PV Máximo</dt>
+              <dd id="previa-hp">—</dd>
+            </section>
+            <section class="item-previa">
+              <dt>Classe de Armadura</dt>
+              <dd id="previa-ca">—</dd>
+            </section>
+            <section class="item-previa">
+              <dt>Passos / Turno</dt>
+              <dd id="previa-passos">—</dd>
+            </section>
+            <section class="item-previa">
+              <dt>Iniciativa</dt>
+              <dd id="previa-iniciativa">—</dd>
+            </section>
+          </dl>
+          <section class="acoes-rodape-criacao">
+            <p id="aviso-validacao-criacao" class="aviso-validacao"></p>
+            <button type="button" id="btn-confirmar-personagem" class="btn btn-primario btn-destaque" disabled>
+              Confirmar Personagem
+            </button>
+          </section>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TELA 4: SALA DE ESPERA DO MUNDO SALVO (DADOS + PERSONAGENS + ON) -->
+    <!-- ================================================================ -->
+    <section id="tela-espera-mundo" class="tela tela-oculta" aria-labelledby="titulo-espera-mundo">
+      <div class="container-pagina espera-layout">
+        <div class="espera-coluna-principal">
+          <div class="sala-cabecalho-esq">
+            <div>
+              <span class="rotulo-micro">Sala de Espera do Mundo Salvo</span>
+              <h1 id="titulo-espera-mundo" class="titulo-pagina">—</h1>
+            </div>
+            <div class="indicador-online-geral">
+              <span class="dot-online"></span>
+              <span id="espera-contagem-online">0 / 0 online</span>
+            </div>
+          </div>
+
+          <h2 class="titulo-secao">Aventureiros deste Mundo</h2>
+          <div id="lista-personagens-mundo" class="lista-personagens-mundo" aria-live="polite"></div>
+        </div>
+
+        <aside class="espera-coluna-lateral">
+          <div class="card-painel">
+            <h2 class="titulo-bloco">Dados do Mundo</h2>
+            <dl class="lista-dados-mundo">
+              <div class="dado-item">
+                <dt>Código do Grupo</dt>
+                <dd class="dado-codigo-inline">
+                  <strong id="espera-codigo-mundo">—</strong>
+                  <button type="button" id="btn-espera-copiar-codigo" class="btn btn-secundario btn-micro">Copiar</button>
+                </dd>
+              </div>
+              <div class="dado-item">
+                <dt>Tema</dt>
+                <dd id="espera-tema-mundo">—</dd>
+              </div>
+              <div class="dado-item">
+                <dt>Fase Atual</dt>
+                <dd id="espera-fase-mundo">—</dd>
+              </div>
+              <div class="dado-item">
+                <dt>Local Atual</dt>
+                <dd id="espera-local-mundo">—</dd>
+              </div>
+              <div class="dado-item">
+                <dt>Turnos Jogados</dt>
+                <dd id="espera-turnos-mundo">0</dd>
+              </div>
+              <div class="dado-item">
+                <dt>Inimigos Derrotados</dt>
+                <dd id="espera-inimigos-mundo">0</dd>
+              </div>
+              <div class="dado-item">
+                <dt>Criado em</dt>
+                <dd id="espera-criado-mundo">—</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="card-painel card-continuar-mundo">
+            <h2 class="titulo-bloco">Prontos para Continuar?</h2>
+            <p id="espera-texto-presenca" class="texto-ajuda">
+              Reúna quem estiver disponível na sala de espera. O botão abaixo fica sempre liberado caso algum integrante não consiga jogar hoje.
+            </p>
+            <button type="button" id="btn-continuar-mundo" class="btn btn-primario btn-destaque btn-largura-total">
+              ▶ Continuar Mundo
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TELA 5: MESA DE AVENTURA (ROLEPLAY COM O MESTRE IA)              -->
+    <!-- ================================================================ -->
+    <section id="tela-jogo" class="tela tela-oculta" aria-labelledby="jogo-titulo-mundo">
+      <div class="container-pagina jogo-layout">
+        <aside class="jogo-sidebar">
+          <article id="jogo-minha-ficha" class="card-painel jogo-ficha-card"></article>
+
+          <article class="card-painel jogo-grupo-card">
+            <h2 class="titulo-bloco">Grupo na Mesa</h2>
+            <div id="jogo-lista-grupo" class="jogo-colegas-lista"></div>
+          </article>
+        </aside>
+
+        <section class="jogo-chat-painel">
+          <header class="jogo-chat-topo">
+            <div>
+              <h1 id="jogo-titulo-mundo" class="jogo-mundo-titulo">—</h1>
+              <div id="jogo-meta-mundo" class="jogo-mundo-meta">Conectando à mesa...</div>
+            </div>
+            <div class="jogo-chat-acoes-topo">
+              <button type="button" id="btn-jogo-voz-toggle" class="btn btn-secundario btn-compacto">
+                🔇 Voz: Desligada
+              </button>
+            </div>
+          </header>
+
+          <div id="jogo-feed" class="jogo-feed" aria-live="polite"></div>
+
+          <div class="jogo-composer-area">
+            <div class="jogo-status-bar">
+              <span id="jogo-status-texto">Aguardando sua ação...</span>
+              <div class="jogo-status-acoes">
+                <button type="button" id="btn-jogo-cancelar" class="btn btn-secundario btn-compacto tela-oculta">
+                  Cancelar Ação
+                </button>
+                <button type="button" id="btn-jogo-forcar" class="btn btn-perigo-sutil btn-compacto tela-oculta">
+                  Forçar Envio
+                </button>
+              </div>
+            </div>
+
+            <form id="form-jogo-acao" class="jogo-form-acao" novalidate>
+              <textarea
+                id="jogo-input-acao"
+                class="jogo-textarea"
+                rows="2"
+                maxlength="2000"
+                placeholder="Descreva o que seu personagem faz ou fala... (Enter para enviar, Shift+Enter para quebrar linha)"
+              ></textarea>
+              <button type="submit" id="btn-jogo-enviar" class="btn btn-primario btn-destaque">
+                Enviar ao Mestre
+              </button>
+            </form>
+            <p class="texto-ajuda">Rascunho compartilhado: todos os jogadores podem acompanhar e editar.</p>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

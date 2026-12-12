@@ -1,0 +1,49 @@
+.login-wrapper {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 430px;
+  background: var(--bg-superficie);
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  padding: 30px 28px;
+  box-shadow: var(--sombra);
+}
+
+.login-cabecalho { text-align: center; margin-bottom: 22px; }
+
+.login-abas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  background: var(--bg-input);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.aba-btn {
+  padding: 9px 12px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--texto-secundario);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.aba-btn.aba-ativa {
+  background: var(--bg-card-hover);
+  color: var(--ouro);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}

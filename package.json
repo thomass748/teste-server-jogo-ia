@@ -1,0 +1,20 @@
+{
+  "name": "rpg-hibrido-online",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "RPG Híbrido Online com IA (O Mestre) - Autenticação, Salas, Personagens e Roleplay Sincronizado.",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.6.1",
+    "dotenv": "^18.0.10",
+    "node-edge-tts": "^1.2.12",
+    "pg": "^8.23.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
